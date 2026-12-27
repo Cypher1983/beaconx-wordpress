@@ -1,0 +1,20 @@
+{
+    "name": "watchtowerx/beaconx-wordpress",
+    "description": "Reports the health of a WordPress site and its server to a WatchTowerX hub",
+    "type": "wordpress-plugin",
+    "license": "MIT",
+    "require": {
+        "php": ">=7.4"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6.33"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "WatchTowerX\\BeaconXWP\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}
