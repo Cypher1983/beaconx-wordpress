@@ -16,6 +16,9 @@ class Config
         'verify_ssl' => 'WATCHTOWER_VERIFY_SSL',
         'allow_insecure_hub' => 'WATCHTOWER_ALLOW_INSECURE_HUB',
         'disk_path' => 'WATCHTOWER_DISK_PATH',
+        'db_user' => 'WATCHTOWER_DB_USER',
+        'db_password' => 'WATCHTOWER_DB_PASSWORD',
+        'db_timeout' => 'WATCHTOWER_DB_TIMEOUT',
     ];
 
     /** @var array<string, mixed> */
@@ -75,6 +78,33 @@ class Config
     public function diskPath(): string
     {
         return $this->text('disk_path') ?? ABSPATH;
+    }
+
+    /**
+     * A database login with more privileges than the site's, for server-wide
+     * metrics; null to use the site's own.
+     */
+    public function dbUser(): ?string
+    {
+        return $this->text('db_user');
+    }
+
+    public function dbPassword(): string
+    {
+        $password = $this->values['db_password'] ?? '';
+
+        // Not trimmed: spaces may be part of it
+        return is_string($password) ? $password : '';
+    }
+
+    /**
+     * Seconds to wait for a database connection, and for each query.
+     */
+    public function dbTimeout(): int
+    {
+        $timeout = $this->values['db_timeout'] ?? null;
+
+        return is_numeric($timeout) && $timeout >= 1 ? (int) $timeout : 5;
     }
 
     private function text(string $name): ?string
