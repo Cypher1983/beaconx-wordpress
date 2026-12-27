@@ -30,6 +30,21 @@ WatchTowerX hub. For Laravel applications, use
 
 Composer is only needed for development.
 
+### Without a crontab
+
+If the host offers no crontab, or no WP-CLI, let WP-Cron send the reports:
+
+```php
+define('WATCHTOWER_WP_CRON', true);
+```
+
+WP-Cron runs only when the site gets a visit, so a quiet site reports late, and
+the hub may alert that it is silent. Raise the site's silence threshold in the
+hub, or have an uptime monitor open the site every minute. Use either this or
+the crontab, not both.
+
+On a multisite network, the main site sends one report for the whole network.
+
 ## Configuration
 
 Add these to `wp-config.php`, above the line `/* That's all, stop editing! */`:
@@ -46,6 +61,7 @@ define('WATCHTOWER_API_TOKEN', 'your-token');
 | `WATCHTOWER_VERIFY_SSL` | `true` | Verify the hub's TLS certificate. Set to `false` only for a self-signed hub |
 | `WATCHTOWER_ALLOW_INSECURE_HUB` | `false` | Allow a hub URL that is not `https://`. The token is then sent unencrypted |
 | `WATCHTOWER_RETRIES` | `2` | Times to try again, 0 to 5, when the hub is unreachable, overloaded or fails |
+| `WATCHTOWER_WP_CRON` | `false` | Send a report every minute through WP-Cron, for hosts [without a crontab](#without-a-crontab) |
 | `WATCHTOWER_DISK_PATH` | the WordPress directory | A path on the disk to report |
 | `WATCHTOWER_DB_USER` | the site's own login | A database login with more privileges, for [server-wide metrics](#monitoring-login) |
 | `WATCHTOWER_DB_PASSWORD` | none | Its password |
