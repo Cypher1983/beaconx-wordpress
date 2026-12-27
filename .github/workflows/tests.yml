@@ -1,0 +1,81 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['7.4', '8.0', '8.1', '8.2', '8.3', '8.4', '8.5']
+
+    name: PHP ${{ matrix.php }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - run: composer update --prefer-dist --no-interaction --no-progress
+
+      - run: composer test
+
+  wordpress:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '7.4', wordpress: '5.9' }
+          - { php: '8.4', wordpress: 'latest' }
+
+    name: WordPress ${{ matrix.wordpress }} - PHP ${{ matrix.php }}
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          tools: wp-cli
+          coverage: none
+
+      - name: Install WordPress
+        run: |
+          wp core download --path=/tmp/wordpress --version=${{ matrix.wordpress }}
+          cd /tmp/wordpress
+          wp config create --dbname=wordpress --dbuser=root --dbpass=root --dbhost=127.0.0.1
+          wp config set WP_DEBUG true --raw
+          wp core install --url=http://localhost --title=Test --admin_user=admin --admin_password=admin --admin_email=admin@example.com --skip-email
+
+      # git archive leaves out what the released zip leaves out
+      - name: Install and activate the plugin
+        run: |
+          git archive --prefix=beaconx-wordpress/ HEAD | tar -x -C /tmp/wordpress/wp-content/plugins
+          cd /tmp/wordpress
+          wp plugin activate beaconx-wordpress
+          wp eval 'WatchTowerX\BeaconXWP\Config::fromConstants(); echo BEACONX_WP_VERSION, PHP_EOL;'
