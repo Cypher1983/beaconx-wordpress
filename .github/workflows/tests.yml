@@ -145,4 +145,11 @@ jobs:
           wp beacon transmit
           test "$(cat /tmp/hub/token)" = test-token
           php -r '$r = json_decode(file_get_contents("/tmp/hub/report.json"), true); exit($r["identity"] === "Test" && $r["database"]["status"] === "healthy" && count($r["wordpress"]["plugins"]) > 1 && count($r["wordpress"]["themes"]) > 0 ? 0 : 1);'
+          rm /tmp/hub/token
+          wp config set WATCHTOWER_WP_CRON true --raw
+          wp cron event run beaconx_transmit
+          test "$(cat /tmp/hub/token)" = test-token
+          wp plugin deactivate beaconx-wordpress
+          if wp cron event list --field=hook | grep beaconx; then echo 'Still scheduled after deactivation'; exit 1; fi
+          wp plugin activate beaconx-wordpress
           wp beacon transmit --dry-run | php -r 'exit(is_array(json_decode(stream_get_contents(STDIN), true)) ? 0 : 1);'
