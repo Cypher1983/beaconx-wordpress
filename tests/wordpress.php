@@ -92,3 +92,65 @@ function wp_using_ext_object_cache(): bool
 {
     return false;
 }
+
+$GLOBALS['beaconx_test_site_transients'] = [];
+
+function get_site_transient(string $key)
+{
+    return $GLOBALS['beaconx_test_site_transients'][$key] ?? false;
+}
+
+function is_multisite(): bool
+{
+    return false;
+}
+
+function get_plugins(): array
+{
+    return [
+        'hello.php' => ['Name' => 'Hello Dolly', 'Version' => '1.7.2'],
+        'akismet/akismet.php' => ['Name' => 'Akismet', 'Version' => '5.3'],
+    ];
+}
+
+function is_plugin_active(string $file): bool
+{
+    return $file === 'akismet/akismet.php';
+}
+
+function wp_get_themes(): array
+{
+    $theme = function (string $name, string $version) {
+        return new class(['Name' => $name, 'Version' => $version]) {
+            /** @var array<string, string> */
+            private $headers;
+
+            public function __construct(array $headers)
+            {
+                $this->headers = $headers;
+            }
+
+            public function get(string $header): string
+            {
+                return $this->headers[$header];
+            }
+        };
+    };
+
+    return ['parent' => $theme('Parent', '2.0'), 'child' => $theme('Child', '1.0'), 'other' => $theme('Other', '3.0')];
+}
+
+function get_stylesheet(): string
+{
+    return 'child';
+}
+
+function get_template(): string
+{
+    return 'parent';
+}
+
+function _get_cron_array(): array
+{
+    return [];
+}
