@@ -39,7 +39,16 @@ class Transmitter
     {
         try {
             $url = $this->hubUrl();
-            $this->post($url, $collect());
+
+            if (!Lock::acquire()) {
+                throw new \RuntimeException('Another report is still being sent');
+            }
+
+            try {
+                $this->post($url, $collect());
+            } finally {
+                Lock::release();
+            }
         } catch (\Throwable $e) {
             Log::warn('Failed to send the report', $e);
 

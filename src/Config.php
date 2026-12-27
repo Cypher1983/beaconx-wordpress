@@ -16,6 +16,7 @@ class Config
         'verify_ssl' => 'WATCHTOWER_VERIFY_SSL',
         'allow_insecure_hub' => 'WATCHTOWER_ALLOW_INSECURE_HUB',
         'retries' => 'WATCHTOWER_RETRIES',
+        'wp_cron' => 'WATCHTOWER_WP_CRON',
         'disk_path' => 'WATCHTOWER_DISK_PATH',
         'db_user' => 'WATCHTOWER_DB_USER',
         'db_password' => 'WATCHTOWER_DB_PASSWORD',
@@ -80,6 +81,14 @@ class Config
         $retries = $this->values['retries'] ?? null;
 
         return is_numeric($retries) && $retries >= 0 ? min((int) $retries, 5) : 2;
+    }
+
+    /**
+     * Whether to send reports through WP-Cron, for hosts without a crontab.
+     */
+    public function wpCron(): bool
+    {
+        return $this->flag('wp_cron', false);
     }
 
     /**

@@ -19,6 +19,7 @@ define('BEACONX_WP_VERSION', '0.1.0');
 require_once __DIR__ . '/src/Autoloader.php';
 
 WatchTowerX\BeaconXWP\Autoloader::register();
+WatchTowerX\BeaconXWP\Scheduler::register(__FILE__);
 
 if (defined('WP_CLI') && WP_CLI) {
     WP_CLI::add_command('beacon', WatchTowerX\BeaconXWP\Commands\BeaconCommand::class);

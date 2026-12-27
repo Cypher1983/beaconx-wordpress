@@ -21,6 +21,8 @@ class TransmitterTest extends TestCase
         $GLOBALS['beaconx_test_transients'] = [];
         $GLOBALS['beaconx_test_requests'] = [];
         $GLOBALS['beaconx_test_responses'] = [];
+        $GLOBALS['wpdb']->queries = [];
+        $GLOBALS['wpdb']->lock = '1';
         // Failures are logged on purpose; keep them out of the test output
         $this->previousLog = (string) ini_set('error_log', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null');
     }
@@ -99,6 +101,30 @@ class TransmitterTest extends TestCase
     public static function permanent(): array
     {
         return ['redirect' => [302], 'wrong token' => [401], 'invalid report' => [422]];
+    }
+
+    public function test_it_does_not_run_while_another_report_does(): void
+    {
+        $GLOBALS['wpdb']->lock = '0';
+
+        $this->assertSame('Another report is still being sent', $this->send([], []));
+        $this->assertSame([], $GLOBALS['beaconx_test_requests']);
+        // The lock is the other run's to release
+        $this->assertCount(1, $GLOBALS['wpdb']->queries);
+    }
+
+    public function test_it_sends_without_a_lock_when_the_database_fails(): void
+    {
+        $GLOBALS['wpdb']->lock = null;
+
+        $this->assertNull($this->send([], [['code' => 200]]));
+    }
+
+    public function test_it_releases_the_lock_after_a_failure(): void
+    {
+        $this->send([], [['code' => 401]]);
+
+        $this->assertStringContainsString('RELEASE_LOCK', $GLOBALS['wpdb']->queries[1]);
     }
 
     /**
