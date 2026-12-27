@@ -31,6 +31,20 @@ class ConfigTest extends TestCase
         $this->assertSame('/mnt/data', (new Config(['disk_path' => '/mnt/data']))->diskPath());
     }
 
+    public function test_the_database_settings(): void
+    {
+        $config = new Config(['db_user' => 'monitor', 'db_password' => ' with spaces ', 'db_timeout' => '10']);
+
+        $this->assertSame('monitor', $config->dbUser());
+        $this->assertSame(' with spaces ', $config->dbPassword());
+        $this->assertSame(10, $config->dbTimeout());
+
+        $this->assertNull((new Config([]))->dbUser());
+        $this->assertSame('', (new Config([]))->dbPassword());
+        $this->assertSame(5, (new Config([]))->dbTimeout());
+        $this->assertSame(5, (new Config(['db_timeout' => 0]))->dbTimeout());
+    }
+
     /**
      * @dataProvider flags
      * @param mixed $value

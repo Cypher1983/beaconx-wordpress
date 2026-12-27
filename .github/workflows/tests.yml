@@ -31,6 +31,46 @@ jobs:
 
       - run: composer test
 
+  # The queries against real servers, old and current
+  database:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: 'mysql:5.7', php: '7.4' }
+          - { image: 'mysql:8.4', php: '8.4' }
+          - { image: 'mariadb:10.6', php: '7.4' }
+          - { image: 'mariadb:11', php: '8.4' }
+
+    name: ${{ matrix.image }}
+
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: beaconx
+        ports: ['3306:3306']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli
+          coverage: none
+
+      - run: composer update --prefer-dist --no-interaction --no-progress
+
+      # The tests wait for the server to accept connections
+      - run: composer test:integration
+        env:
+          DB_INTEGRATION_HOST: 127.0.0.1
+          DB_INTEGRATION_PASSWORD: root
+
   wordpress:
     runs-on: ubuntu-latest
 
@@ -78,4 +118,13 @@ jobs:
           git archive --prefix=beaconx-wordpress/ HEAD | tar -x -C /tmp/wordpress/wp-content/plugins
           cd /tmp/wordpress
           wp plugin activate beaconx-wordpress
-          wp eval 'WatchTowerX\BeaconXWP\Config::fromConstants(); echo BEACONX_WP_VERSION, PHP_EOL;'
+          wp eval 'echo BEACONX_WP_VERSION, PHP_EOL;'
+
+      - name: Collect the database metrics
+        run: |
+          cd /tmp/wordpress
+          wp eval '
+            $db = WatchTowerX\BeaconXWP\Metrics\DatabaseMetrics::forSite(WatchTowerX\BeaconXWP\Config::fromConstants())->collect();
+            echo json_encode($db, JSON_PRETTY_PRINT), PHP_EOL;
+            exit($db["status"] === "healthy" && $db["size_mb"] > 0 ? 0 : 1);
+          '
