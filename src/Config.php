@@ -1,0 +1,99 @@
+<?php
+
+namespace WatchTowerX\BeaconXWP;
+
+/**
+ * The plugin's settings, from WATCHTOWER_* constants in wp-config.php. They
+ * are not stored in the database, where other plugins and backups could
+ * expose the token.
+ */
+class Config
+{
+    /** Setting name => wp-config.php constant */
+    private const CONSTANTS = [
+        'hub_url' => 'WATCHTOWER_HUB_URL',
+        'token' => 'WATCHTOWER_API_TOKEN',
+        'verify_ssl' => 'WATCHTOWER_VERIFY_SSL',
+        'allow_insecure_hub' => 'WATCHTOWER_ALLOW_INSECURE_HUB',
+    ];
+
+    /** @var array<string, mixed> */
+    private $values;
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    public function __construct(array $values)
+    {
+        $this->values = $values;
+    }
+
+    public static function fromConstants(): self
+    {
+        $values = [];
+
+        foreach (self::CONSTANTS as $name => $constant) {
+            if (defined($constant)) {
+                $values[$name] = constant($constant);
+            }
+        }
+
+        return new self($values);
+    }
+
+    public function hubUrl(): ?string
+    {
+        return $this->text('hub_url');
+    }
+
+    public function token(): ?string
+    {
+        return $this->text('token');
+    }
+
+    /**
+     * Whether to verify the hub's TLS certificate; off only for self-signed hubs.
+     */
+    public function verifySsl(): bool
+    {
+        return $this->flag('verify_ssl', true);
+    }
+
+    /**
+     * Whether the token may be sent to a hub URL that is not https://.
+     */
+    public function allowInsecureHub(): bool
+    {
+        return $this->flag('allow_insecure_hub', false);
+    }
+
+    private function text(string $name): ?string
+    {
+        $value = $this->values[$name] ?? null;
+        $value = is_string($value) ? trim($value) : '';
+
+        return $value === '' ? null : $value;
+    }
+
+    /**
+     * Accepts true/false and the strings 'true', 'false', '1', '0', 'on',
+     * 'off', 'yes' and 'no'. Anything else, an empty string included, gives
+     * the default, so a typo never weakens security.
+     */
+    private function flag(string $name, bool $default): bool
+    {
+        $value = $this->values[$name] ?? $default;
+
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (!is_scalar($value) || trim((string) $value) === '') {
+            return $default;
+        }
+
+        $flag = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+        return $flag === null ? $default : $flag;
+    }
+}
