@@ -4,9 +4,6 @@ A WordPress plugin that reports the health of a site and its server to a
 WatchTowerX hub. For Laravel applications, use
 [BeaconX](https://github.com/Cypher1983/beaconx) instead.
 
-> **In development.** The plugin can collect a full report, but does not send it
-> yet.
-
 ## Requirements
 
 - WordPress 5.9 or later
@@ -17,6 +14,19 @@ WatchTowerX hub. For Laravel applications, use
 1. Copy this repository to `wp-content/plugins/beaconx-wordpress`.
 2. Add the settings below to `wp-config.php`.
 3. Activate **BeaconX for WordPress** under Plugins.
+4. Check the report, then send one. This needs [WP-CLI](https://wp-cli.org/):
+
+   ```bash
+   wp beacon transmit --dry-run
+   wp beacon transmit
+   ```
+
+5. Send one every minute from the server's crontab, as the user that owns the
+   site's files:
+
+   ```cron
+   * * * * * cd /path/to/wordpress && wp beacon transmit --quiet
+   ```
 
 Composer is only needed for development.
 
@@ -35,6 +45,7 @@ define('WATCHTOWER_API_TOKEN', 'your-token');
 | `WATCHTOWER_API_TOKEN` | none | The site's API token from the hub |
 | `WATCHTOWER_VERIFY_SSL` | `true` | Verify the hub's TLS certificate. Set to `false` only for a self-signed hub |
 | `WATCHTOWER_ALLOW_INSECURE_HUB` | `false` | Allow a hub URL that is not `https://`. The token is then sent unencrypted |
+| `WATCHTOWER_RETRIES` | `2` | Times to try again, 0 to 5, when the hub is unreachable, overloaded or fails |
 | `WATCHTOWER_DISK_PATH` | the WordPress directory | A path on the disk to report |
 | `WATCHTOWER_DB_USER` | the site's own login | A database login with more privileges, for [server-wide metrics](#monitoring-login) |
 | `WATCHTOWER_DB_PASSWORD` | none | Its password |
@@ -42,6 +53,10 @@ define('WATCHTOWER_API_TOKEN', 'your-token');
 
 The settings are not stored in the database, so database backups never contain
 the token.
+
+The token goes only to the hub URL: redirects are not followed, and a URL that
+is not `https://` is refused. Failures are written to the PHP error log, each
+at most once an hour.
 
 ## Metrics
 
