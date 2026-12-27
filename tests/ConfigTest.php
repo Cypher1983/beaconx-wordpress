@@ -25,6 +25,12 @@ class ConfigTest extends TestCase
         $this->assertNull($config->token());
     }
 
+    public function test_the_disk_path_defaults_to_the_wordpress_directory(): void
+    {
+        $this->assertSame(ABSPATH, (new Config([]))->diskPath());
+        $this->assertSame('/mnt/data', (new Config(['disk_path' => '/mnt/data']))->diskPath());
+    }
+
     /**
      * @dataProvider flags
      * @param mixed $value
