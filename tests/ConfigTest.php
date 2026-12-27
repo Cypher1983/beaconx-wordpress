@@ -31,6 +31,14 @@ class ConfigTest extends TestCase
         $this->assertSame('/mnt/data', (new Config(['disk_path' => '/mnt/data']))->diskPath());
     }
 
+    public function test_retries_default_to_two_and_stop_at_five(): void
+    {
+        $this->assertSame(2, (new Config([]))->retries());
+        $this->assertSame(0, (new Config(['retries' => 0]))->retries());
+        $this->assertSame(5, (new Config(['retries' => 100]))->retries());
+        $this->assertSame(2, (new Config(['retries' => -1]))->retries());
+    }
+
     public function test_the_database_settings(): void
     {
         $config = new Config(['db_user' => 'monitor', 'db_password' => ' with spaces ', 'db_timeout' => '10']);

@@ -15,6 +15,7 @@ class Config
         'token' => 'WATCHTOWER_API_TOKEN',
         'verify_ssl' => 'WATCHTOWER_VERIFY_SSL',
         'allow_insecure_hub' => 'WATCHTOWER_ALLOW_INSECURE_HUB',
+        'retries' => 'WATCHTOWER_RETRIES',
         'disk_path' => 'WATCHTOWER_DISK_PATH',
         'db_user' => 'WATCHTOWER_DB_USER',
         'db_password' => 'WATCHTOWER_DB_PASSWORD',
@@ -69,6 +70,16 @@ class Config
     public function allowInsecureHub(): bool
     {
         return $this->flag('allow_insecure_hub', false);
+    }
+
+    /**
+     * How often to try again when the hub is unreachable or overloaded.
+     */
+    public function retries(): int
+    {
+        $retries = $this->values['retries'] ?? null;
+
+        return is_numeric($retries) && $retries >= 0 ? min((int) $retries, 5) : 2;
     }
 
     /**
