@@ -152,7 +152,19 @@ fails, BeaconX uses the site's own and logs a warning.
 | `cache` | `database`, `redis` ([Redis Object Cache](https://wordpress.org/plugins/redis-cache/), with its size, hits, misses and version) or `external` for any other object cache |
 | `logs` | Size in bytes of `debug.log` and `error_log` files |
 | `runtime` | PHP, operating system and kernel versions |
-| `wordpress` | WordPress and plugin versions |
+| `wordpress` | See below |
+
+### WordPress
+
+| Key | Description |
+|---|---|
+| `version`, `plugin_version`, `multisite` | WordPress's and this plugin's versions, and whether the site is a network |
+| `core_update` | The newer WordPress version available, or `null` |
+| `plugins`, `themes` | Each one's name, version, whether it is active, and the newer version available, or `null` |
+| `cron_overdue` | WP-Cron events more than 10 minutes past their time. A number that stays high means WP-Cron is not running |
+
+Updates come from the check WordPress itself does twice a day; a report never
+contacts wordpress.org.
 
 ## Development
 
