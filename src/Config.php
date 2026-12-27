@@ -15,6 +15,7 @@ class Config
         'token' => 'WATCHTOWER_API_TOKEN',
         'verify_ssl' => 'WATCHTOWER_VERIFY_SSL',
         'allow_insecure_hub' => 'WATCHTOWER_ALLOW_INSECURE_HUB',
+        'disk_path' => 'WATCHTOWER_DISK_PATH',
     ];
 
     /** @var array<string, mixed> */
@@ -65,6 +66,15 @@ class Config
     public function allowInsecureHub(): bool
     {
         return $this->flag('allow_insecure_hub', false);
+    }
+
+    /**
+     * A path on the disk to report; WordPress's own directory by default,
+     * so a container reports its mounted volume rather than its root.
+     */
+    public function diskPath(): string
+    {
+        return $this->text('disk_path') ?? ABSPATH;
     }
 
     private function text(string $name): ?string
