@@ -120,11 +120,11 @@ jobs:
           wp plugin activate beaconx-wordpress
           wp eval 'echo BEACONX_WP_VERSION, PHP_EOL;'
 
-      - name: Collect the database metrics
+      - name: Collect a report
         run: |
           cd /tmp/wordpress
           wp eval '
-            $db = WatchTowerX\BeaconXWP\Metrics\DatabaseMetrics::forSite(WatchTowerX\BeaconXWP\Config::fromConstants())->collect();
-            echo json_encode($db, JSON_PRETTY_PRINT), PHP_EOL;
-            exit($db["status"] === "healthy" && $db["size_mb"] > 0 ? 0 : 1);
+            $report = (new WatchTowerX\BeaconXWP\Report(WatchTowerX\BeaconXWP\Config::fromConstants()))->collect();
+            echo json_encode($report, JSON_PRETTY_PRINT), PHP_EOL;
+            exit($report["database"]["status"] === "healthy" && $report["database"]["size_mb"] > 0 && $report["system"]["ram"] > 0 ? 0 : 1);
           '
