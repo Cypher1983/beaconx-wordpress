@@ -24,6 +24,45 @@ function set_transient(string $key, $value, int $expiration = 0): bool
     return true;
 }
 
+class WP_Error
+{
+    /** @var string */
+    private $message;
+
+    public function __construct(string $code, string $message)
+    {
+        $this->message = $message;
+    }
+
+    public function get_error_message(): string
+    {
+        return $this->message;
+    }
+}
+
+function is_wp_error($value): bool
+{
+    return $value instanceof WP_Error;
+}
+
+// Answers with the next of $GLOBALS['beaconx_test_responses'] and records the request
+function wp_remote_post(string $url, array $args)
+{
+    $GLOBALS['beaconx_test_requests'][] = ['url' => $url] + $args;
+
+    return array_shift($GLOBALS['beaconx_test_responses']);
+}
+
+function wp_remote_retrieve_response_code(array $response): int
+{
+    return $response['code'];
+}
+
+function wp_remote_retrieve_body(array $response): string
+{
+    return $response['body'] ?? '';
+}
+
 function get_option(string $name, $default = false)
 {
     return $GLOBALS['beaconx_test_options'][$name] ?? $default;
