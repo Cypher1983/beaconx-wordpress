@@ -4,8 +4,8 @@ A WordPress plugin that reports the health of a site and its server to a
 WatchTowerX hub. For Laravel applications, use
 [BeaconX](https://github.com/Cypher1983/beaconx) instead.
 
-> **In development.** The plugin can collect system metrics, but does not send
-> anything yet.
+> **In development.** The plugin can collect system and database metrics, but
+> does not send anything yet.
 
 ## Requirements
 
@@ -36,6 +36,9 @@ define('WATCHTOWER_API_TOKEN', 'your-token');
 | `WATCHTOWER_VERIFY_SSL` | `true` | Verify the hub's TLS certificate. Set to `false` only for a self-signed hub |
 | `WATCHTOWER_ALLOW_INSECURE_HUB` | `false` | Allow a hub URL that is not `https://`. The token is then sent unencrypted |
 | `WATCHTOWER_DISK_PATH` | the WordPress directory | A path on the disk to report |
+| `WATCHTOWER_DB_USER` | the site's own login | A database login with more privileges, for [server-wide metrics](#monitoring-login) |
+| `WATCHTOWER_DB_PASSWORD` | none | Its password |
+| `WATCHTOWER_DB_TIMEOUT` | `5` | Seconds to wait for a database connection, and for each query |
 
 The settings are not stored in the database, so database backups never contain
 the token.
@@ -63,11 +66,74 @@ Shared hosts often block some of these. `disk`, `ram`, `cpu`, `uptime` and the
 sizes are then `null`, so a blocked value is never mistaken for a real zero;
 `network` and `disk_io` are `0` with an empty list.
 
+### Database
+
+Tested on MySQL 5.7 and 8.4, and MariaDB 10.6 and 11. BeaconX opens its own
+connection with the login in `wp-config.php`, so its timeouts never affect the
+site's queries.
+
+| Key | Description | Needs |
+|---|---|---|
+| `status`, `error`, `latency_ms` | Whether the server answers within 3 seconds, and how fast | |
+| `driver`, `server_version` | `mysql` or `mariadb`, and its version | |
+| `connections_active`, `connections_max`, `connections_used_pct` | Open connections against the limit | |
+| `aborted_connections`, `thread_cache_hit_ratio` | Failed connection attempts since start-up, and how often a thread was reused | |
+| `slow_queries` | Slow queries since the last report | |
+| `full_table_scans`, `tmp_tables_to_disk_pct` | Joins and scans without an index, and temporary tables written to disk, since start-up | |
+| `buffer_pool_hit_ratio` | InnoDB reads served from memory | |
+| `row_lock_waits`, `row_lock_avg_wait_ms` | Waits for a row lock since start-up | |
+| `size_mb`, `largest_tables`, `table_fragmentation_mb`, `tables_without_pk` | The site's tables, read every 15 minutes | |
+| `long_running_queries`, `waiting_queries` | Queries running over 10 seconds, and waiting; without the login below, only the site's own | Monitoring login |
+| `deadlocks` | Deadlocks since the last report | Monitoring login on MySQL |
+| `locks`, `oldest_open_txn_seconds`, `undo_history_length` | Locks held and open transactions | Monitoring login |
+| `replication_lag_seconds`, `binlog_disk_usage_mb` | Replication and binary logs, where used | Monitoring login |
+| `unused_indexes` | Indexes not used since start-up, read every 15 minutes | Monitoring login |
+
+A value the login may not read is `null`. The report also has the keys that
+only PostgreSQL and SQL Server fill in BeaconX for Laravel; they are always
+empty here.
+
+#### Monitoring login
+
+Optional, and only possible where you manage the database server. Run as an
+administrator, with your own password and with the web server's host in place
+of `localhost` if the database is on another machine:
+
+```sql
+CREATE USER 'beacon_monitor'@'localhost' IDENTIFIED BY 'a-strong-password';
+GRANT PROCESS, REPLICATION CLIENT ON *.* TO 'beacon_monitor'@'localhost';
+GRANT SELECT ON performance_schema.* TO 'beacon_monitor'@'localhost';
+GRANT SELECT, EXECUTE ON sys.* TO 'beacon_monitor'@'localhost';
+```
+
+On MariaDB, reading the replication lag also needs
+`GRANT REPLICA MONITOR ON *.* TO 'beacon_monitor'@'localhost';`.
+
+Then add it to `wp-config.php`:
+
+```php
+define('WATCHTOWER_DB_USER', 'beacon_monitor');
+define('WATCHTOWER_DB_PASSWORD', 'a-strong-password');
+```
+
+This login cannot read the site's tables, but it can see the text of queries
+while they run. BeaconX reports only counts, never query text. If the login
+fails, BeaconX uses the site's own and logs a warning.
+
 ## Development
 
 ```bash
 composer install
 composer test
+```
+
+The database tests are skipped unless `DB_INTEGRATION_HOST` names a server.
+They log in as `root` and create a database and two users, so use a throwaway
+one:
+
+```bash
+docker run -d --rm -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root mysql:8.4
+DB_INTEGRATION_HOST=127.0.0.1 DB_INTEGRATION_PASSWORD=root composer test:integration
 ```
 
 The parsers in `src/Metrics/System` are adapted from
