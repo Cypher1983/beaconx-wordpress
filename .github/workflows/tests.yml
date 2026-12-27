@@ -128,3 +128,21 @@ jobs:
             echo json_encode($report, JSON_PRETTY_PRINT), PHP_EOL;
             exit($report["database"]["status"] === "healthy" && $report["database"]["size_mb"] > 0 && $report["system"]["ram"] > 0 ? 0 : 1);
           '
+
+      # A stand-in hub that keeps what it receives
+      - name: Transmit a report
+        run: |
+          mkdir /tmp/hub
+          echo '<?php file_put_contents("/tmp/hub/token", $_SERVER["HTTP_X_BEACON_TOKEN"] ?? ""); file_put_contents("/tmp/hub/report.json", file_get_contents("php://input"));' > /tmp/hub/index.php
+          php -S 127.0.0.1:8099 /tmp/hub/index.php > /dev/null 2>&1 &
+          sleep 1
+          cd /tmp/wordpress
+          wp config set WATCHTOWER_HUB_URL http://127.0.0.1:8099/v1/report
+          wp config set WATCHTOWER_API_TOKEN test-token
+          if wp beacon transmit; then echo 'Sent the token without https'; exit 1; fi
+          test ! -e /tmp/hub/token
+          wp config set WATCHTOWER_ALLOW_INSECURE_HUB true --raw
+          wp beacon transmit
+          test "$(cat /tmp/hub/token)" = test-token
+          php -r '$r = json_decode(file_get_contents("/tmp/hub/report.json"), true); exit($r["identity"] === "Test" && $r["database"]["status"] === "healthy" ? 0 : 1);'
+          wp beacon transmit --dry-run | php -r 'exit(is_array(json_decode(stream_get_contents(STDIN), true)) ? 0 : 1);'
