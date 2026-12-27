@@ -4,8 +4,8 @@ A WordPress plugin that reports the health of a site and its server to a
 WatchTowerX hub. For Laravel applications, use
 [BeaconX](https://github.com/Cypher1983/beaconx) instead.
 
-> **In development.** The plugin can collect system and database metrics, but
-> does not send anything yet.
+> **In development.** The plugin can collect a full report, but does not send it
+> yet.
 
 ## Requirements
 
@@ -119,6 +119,25 @@ define('WATCHTOWER_DB_PASSWORD', 'a-strong-password');
 This login cannot read the site's tables, but it can see the text of queries
 while they run. BeaconX reports only counts, never query text. If the login
 fails, BeaconX uses the site's own and logs a warning.
+
+### Security
+
+| Key | Description |
+|---|---|
+| `ssl_expiry` | Seconds until the site's certificate expires; `null` without https |
+| `file_permissions` | Whether `wp-config.php`, `wp-content` and the uploads directory exist and can be read and written. Their contents are never sent |
+| `debug_mode` | Whether visitors see errors: `WP_DEBUG` with `WP_DEBUG_DISPLAY`. Debugging to a log only does not count |
+| `maintenance_mode` | Whether WordPress is in maintenance mode |
+
+### Other sections
+
+| Key | Description |
+|---|---|
+| `identity`, `meta` | The site's title, the server's hostname, `WP_ENVIRONMENT_TYPE`, and when and how long the report was collected |
+| `cache` | `database`, `redis` ([Redis Object Cache](https://wordpress.org/plugins/redis-cache/), with its size, hits, misses and version) or `external` for any other object cache |
+| `logs` | Size in bytes of `debug.log` and `error_log` files |
+| `runtime` | PHP, operating system and kernel versions |
+| `wordpress` | WordPress and plugin versions |
 
 ## Development
 
