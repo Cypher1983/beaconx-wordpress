@@ -63,6 +63,63 @@ function wp_remote_retrieve_body(array $response): string
     return $response['body'] ?? '';
 }
 
+$GLOBALS['wpdb'] = new class {
+    /** @var string */
+    public $base_prefix = 'wp_';
+
+    /** @var string|null What GET_LOCK answers */
+    public $lock = '1';
+
+    /** @var list<string> */
+    public $queries = [];
+
+    public function prepare(string $sql, string $value): string
+    {
+        return str_replace('%s', "'{$value}'", $sql);
+    }
+
+    public function get_var(string $sql): ?string
+    {
+        $this->queries[] = $sql;
+
+        return $this->lock;
+    }
+};
+
+$GLOBALS['beaconx_test_events'] = [];
+
+function add_filter(string $hook, callable $callback): void
+{
+}
+
+function add_action(string $hook, callable $callback): void
+{
+}
+
+function register_deactivation_hook(string $file, callable $callback): void
+{
+}
+
+function is_main_site(): bool
+{
+    return true;
+}
+
+function wp_next_scheduled(string $hook)
+{
+    return $GLOBALS['beaconx_test_events'][$hook] ?? false;
+}
+
+function wp_schedule_event(int $time, string $interval, string $hook): void
+{
+    $GLOBALS['beaconx_test_events'][$hook] = $time;
+}
+
+function wp_clear_scheduled_hook(string $hook): void
+{
+    unset($GLOBALS['beaconx_test_events'][$hook]);
+}
+
 function get_option(string $name, $default = false)
 {
     return $GLOBALS['beaconx_test_options'][$name] ?? $default;
