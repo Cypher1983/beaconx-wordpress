@@ -144,5 +144,5 @@ jobs:
           wp config set WATCHTOWER_ALLOW_INSECURE_HUB true --raw
           wp beacon transmit
           test "$(cat /tmp/hub/token)" = test-token
-          php -r '$r = json_decode(file_get_contents("/tmp/hub/report.json"), true); exit($r["identity"] === "Test" && $r["database"]["status"] === "healthy" ? 0 : 1);'
+          php -r '$r = json_decode(file_get_contents("/tmp/hub/report.json"), true); exit($r["identity"] === "Test" && $r["database"]["status"] === "healthy" && count($r["wordpress"]["plugins"]) > 1 && count($r["wordpress"]["themes"]) > 0 ? 0 : 1);'
           wp beacon transmit --dry-run | php -r 'exit(is_array(json_decode(stream_get_contents(STDIN), true)) ? 0 : 1);'
