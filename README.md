@@ -11,17 +11,19 @@ WatchTowerX hub. For Laravel applications, use
 
 ## Installation
 
-1. Copy this repository to `wp-content/plugins/beaconx-wordpress`.
-2. Add the settings below to `wp-config.php`.
-3. Activate **BeaconX for WordPress** under Plugins.
-4. Check the report, then send one. This needs [WP-CLI](https://wp-cli.org/):
+1. In WatchTowerX, add the site, switch on **BeaconX Monitoring** and copy its
+   API token.
+2. Copy this repository to `wp-content/plugins/beaconx-wordpress`.
+3. Add the settings below to `wp-config.php`.
+4. Activate **BeaconX for WordPress** under Plugins.
+5. Check the report, then send one. This needs [WP-CLI](https://wp-cli.org/):
 
    ```bash
    wp beacon transmit --dry-run
    wp beacon transmit
    ```
 
-5. Send one every minute from the server's crontab, as the user that owns the
+6. Send one every minute from the server's crontab, as the user that owns the
    site's files:
 
    ```cron
@@ -72,7 +74,15 @@ the token.
 
 The token goes only to the hub URL: redirects are not followed, and a URL that
 is not `https://` is refused. Failures are written to the PHP error log, each
-at most once an hour.
+kind at most once an hour.
+
+### Troubleshooting
+
+| Error | Meaning |
+|---|---|
+| `HTTP 401` | The token is wrong, or **BeaconX Monitoring** is off for the site in WatchTowerX. The hub's log says which |
+| `HTTP 301`, `302` or `308` | The hub URL redirects. Use the address it ends at |
+| `Cannot reach the hub` | The host blocks outgoing requests, or the hub's certificate is not trusted |
 
 ## Metrics
 
