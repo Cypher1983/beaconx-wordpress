@@ -38,4 +38,15 @@ class LogTest extends TestCase
         $this->assertStringNotContainsString('second', $log);
         $this->assertStringContainsString('BeaconX: Failed to write: third', $log);
     }
+
+    public function test_a_different_failure_is_logged_at_once(): void
+    {
+        Log::warn('Failed to send', new \RuntimeException('refused', 401));
+        Log::warn('Failed to send', new \RuntimeException('timed out', 4));
+
+        $log = (string) file_get_contents($this->file);
+
+        $this->assertStringContainsString('refused', $log);
+        $this->assertStringContainsString('timed out', $log);
+    }
 }

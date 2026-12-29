@@ -13,6 +13,12 @@ class Transmitter
 
     private const MAX_RESPONSE_LENGTH = 500;
 
+    /** Exception codes, next to the hub's HTTP status: Log tells failures apart by them */
+    private const NOT_CONFIGURED = 1;
+    private const INSECURE_HUB = 2;
+    private const STILL_SENDING = 3;
+    private const UNREACHABLE = 4;
+
     /** @var Config */
     private $config;
 
@@ -41,7 +47,7 @@ class Transmitter
             $url = $this->hubUrl();
 
             if (!Lock::acquire()) {
-                throw new \RuntimeException('Another report is still being sent');
+                throw new \RuntimeException('Another report is still being sent', self::STILL_SENDING);
             }
 
             try {
@@ -61,13 +67,13 @@ class Transmitter
         $url = $this->config->hubUrl();
 
         if ($url === null || $this->config->token() === null) {
-            throw new \RuntimeException('WATCHTOWER_HUB_URL and WATCHTOWER_API_TOKEN must be set in wp-config.php');
+            throw new \RuntimeException('WATCHTOWER_HUB_URL and WATCHTOWER_API_TOKEN must be set in wp-config.php', self::NOT_CONFIGURED);
         }
 
         // Never send the token unencrypted unless explicitly allowed
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
         if ($scheme !== 'https' && !$this->config->allowInsecureHub()) {
-            throw new \RuntimeException('WATCHTOWER_HUB_URL must start with https:// (or set WATCHTOWER_ALLOW_INSECURE_HUB to true)');
+            throw new \RuntimeException('WATCHTOWER_HUB_URL must start with https:// (or set WATCHTOWER_ALLOW_INSECURE_HUB to true)', self::INSECURE_HUB);
         }
 
         return $url;
@@ -111,8 +117,12 @@ class Transmitter
             ($this->sleep)($attempt);
         }
 
-        throw new \RuntimeException(is_wp_error($response)
-            ? 'Cannot reach the hub: ' . $response->get_error_message()
-            : rtrim("The hub answered HTTP {$status}: " . substr((string) wp_remote_retrieve_body($response), 0, self::MAX_RESPONSE_LENGTH), ': '));
+        if (is_wp_error($response)) {
+            throw new \RuntimeException('Cannot reach the hub: ' . $response->get_error_message(), self::UNREACHABLE);
+        }
+
+        $answer = substr((string) wp_remote_retrieve_body($response), 0, self::MAX_RESPONSE_LENGTH);
+
+        throw new \RuntimeException(rtrim("The hub answered HTTP {$status}: {$answer}", ': '), $status);
     }
 }
