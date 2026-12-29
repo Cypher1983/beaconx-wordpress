@@ -6,6 +6,7 @@
  * Version:           0.1.0
  * Requires at least: 5.9
  * Requires PHP:      7.4
+ * Update URI:        https://github.com/Cypher1983/beaconx-wordpress
  * Author:            Jaco Ferreira
  * License:           MIT
  * License URI:       https://opensource.org/licenses/MIT

@@ -15,6 +15,17 @@ class PluginTest extends TestCase
         $this->assertSame($match[1], BEACONX_WP_VERSION);
     }
 
+    /**
+     * Without it, WordPress would offer a wordpress.org plugin of the same
+     * name as an update to this one.
+     */
+    public function test_updates_never_come_from_wordpress_org(): void
+    {
+        $plugin = file_get_contents(__DIR__ . '/../beaconx-wordpress.php');
+
+        $this->assertMatchesRegularExpression('/^ \* Update URI:\s+https:\/\/github\.com\//m', $plugin);
+    }
+
     public function test_the_autoloader_loads_plugin_classes(): void
     {
         $this->assertTrue(class_exists(Config::class));
