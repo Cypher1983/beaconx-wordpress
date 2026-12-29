@@ -103,6 +103,18 @@ class TransmitterTest extends TestCase
         return ['redirect' => [302], 'wrong token' => [401], 'invalid report' => [422]];
     }
 
+    public function test_each_kind_of_failure_is_logged_apart(): void
+    {
+        $this->send(['token' => ''], []);
+        $this->send(['hub_url' => 'http://hub.test'], []);
+        $this->send(['retries' => 0], [new \WP_Error('http', 'timed out after 10001 ms')]);
+        $this->send(['retries' => 0], [new \WP_Error('http', 'timed out after 10002 ms')]);
+        $this->send([], [['code' => 401]]);
+        $this->send([], [['code' => 422]]);
+
+        $this->assertCount(5, $GLOBALS['beaconx_test_transients']);
+    }
+
     public function test_it_does_not_run_while_another_report_does(): void
     {
         $GLOBALS['wpdb']->lock = '0';
