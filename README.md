@@ -13,24 +13,30 @@ WatchTowerX hub. For Laravel applications, use
 
 1. In WatchTowerX, add the site, switch on **BeaconX Monitoring** and copy its
    API token.
-2. Copy this repository to `wp-content/plugins/beaconx-wordpress`.
-3. Add the settings below to `wp-config.php`.
-4. Activate **BeaconX for WordPress** under Plugins.
-5. Check the report, then send one. This needs [WP-CLI](https://wp-cli.org/):
+2. Add the settings below to `wp-config.php`.
+3. Download
+   [beaconx-wordpress.zip](https://github.com/Cypher1983/beaconx-wordpress/releases/latest/download/beaconx-wordpress.zip),
+   upload it under Plugins > Add New > Upload Plugin, and activate it. With
+   WP-CLI, run `wp plugin install <the zip's address> --activate`.
+4. Check the report, then send one. This needs [WP-CLI](https://wp-cli.org/):
 
    ```bash
    wp beacon transmit --dry-run
    wp beacon transmit
    ```
 
-6. Send one every minute from the server's crontab, as the user that owns the
+5. Send one every minute from the server's crontab, as the user that owns the
    site's files:
 
    ```cron
    * * * * * cd /path/to/wordpress && wp beacon transmit --quiet
    ```
 
-Composer is only needed for development.
+Use that zip, not GitHub's "Source code" download: its folder has another name,
+so WordPress would see another plugin.
+
+To update, upload the new version's zip the same way and choose to replace the
+current one. WordPress does not offer updates by itself.
 
 ### Without a crontab
 
@@ -211,6 +217,12 @@ DB_INTEGRATION_HOST=127.0.0.1 DB_INTEGRATION_PASSWORD=root composer test:integra
 The parsers in `src/Metrics/System` are adapted from
 [BeaconX](https://github.com/Cypher1983/beaconx), so a fix to one may be needed
 in both.
+
+### Releasing
+
+Set the version in the header and the constant of `beaconx-wordpress.php`, merge
+that, then publish a GitHub release tagged `v` plus the version. A workflow
+attaches the zip, and fails if the two differ.
 
 ## License
 
