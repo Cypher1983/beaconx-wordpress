@@ -1,0 +1,40 @@
+name: Release
+
+# Attaches the zip that sites install to a published release. GitHub's own
+# download names the folder after the tag, and WordPress knows a plugin by its
+# folder, so every version would install as another plugin.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    name: Installable zip
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    env:
+      TAG: ${{ github.event.release.tag_name }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag is the plugin's version
+        run: |
+          version=$(sed -n 's/^ \* Version: *//p' beaconx-wordpress.php)
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::The tag is $TAG, but the plugin's version is $version"
+            exit 1
+          fi
+
+      # .gitattributes leaves the development files out
+      - name: Build the zip
+        run: git archive --format=zip --prefix=beaconx-wordpress/ --output=beaconx-wordpress.zip HEAD
+
+      - name: Attach it to the release
+        run: gh release upload "$TAG" beaconx-wordpress.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
